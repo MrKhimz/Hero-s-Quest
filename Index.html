@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Hero's Quest ⚔️</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#fbbf24;--purple:#8b5cf6;--red:#ef4444;--green:#4ade80;
+  --blue:#3b82f6;--cyan:#06b6d4;--orange:#f97316;
+  --dark:#07071a;--panel:rgba(7,7,26,0.92);
+}
+body{background:var(--dark);font-family:'Exo 2',sans-serif;color:#fff;overflow:hidden;user-select:none;cursor:crosshair}
+canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+.panel{pointer-events:all;background:var(--panel);border:1px solid rgba(255,255,255,0.1);border-radius:10px}
+
+/* TOP HUD */
+#topbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;z-index:30;pointer-events:all;padding:10px 18px}
+.hero-info .h-name{font-family:'Cinzel',serif;font-size:14px;font-weight:700;color:#e2e8f0}
+.hero-info .h-class{font-size:10px;color:var(--purple)}
+.bars{display:flex;flex-direction:column;gap:5px;min-width:160px}
+.bar-row{display:flex;align-items:center;gap:6px;font-size:10px}
+.bar-label{width:18px;text-align:center}
+.bar-bg{flex:1;height:7px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width 0.25s}
+#hp-bar{background:linear-gradient(90deg,#dc2626,#ef4444)}
+#mp-bar{background:linear-gradient(90deg,#1d4ed8,#06b6d4)}
+#xp-bar{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.bar-val{font-size:9px;color:#94a3b8;min-width:55px;text-align:right}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,0.07);border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600}
+
+/* SKILL BAR */
+#skillbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:30;pointer-events:all}
+.sk{width:64px;height:64px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.18);background:var(--panel);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all 0.15s;position:relative;overflow:hidden}
+.sk:hover{transform:translateY(-4px);border-color:rgba(255,255,255,0.5);background:rgba(20,20,60,0.95)}
+.sk-key{position:absolute;top:3px;right:5px;font-size:8px;color:#64748b;font-weight:700}
+.sk-icon{font-size:24px;line-height:1}
+.sk-name{font-size:9px;color:#94a3b8}
+.sk-cd{position:absolute;inset:0;background:rgba(0,0,0,0.7);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--orange)}
+
+/* SIDE PANELS */
+#left-panel{position:fixed;left:8px;top:10px;width:175px;display:flex;flex-direction:column;gap:7px;z-index:25;pointer-events:all}
+#right-panel{position:fixed;right:8px;top:10px;width:195px;display:flex;flex-direction:column;gap:7px;z-index:25;pointer-events:all}
+
+.panel-title{font-family:'Cinzel',serif;font-size:10px;font-weight:700;color:var(--gold);margin-bottom:6px;letter-spacing:1px}
+
+/* COMBO */
+#combo-box{padding:10px;text-align:center}
+#combo-num{font-family:'Cinzel',serif;font-size:34px;font-weight:900;color:var(--gold);line-height:1;transition:transform 0.1s}
+#combo-label{font-size:9px;color:#64748b;letter-spacing:2px}
+#combo-timer-bar{height:3px;background:rgba(255,255,255,0.08);border-radius:2px;margin-top:6px;overflow:hidden}
+#combo-timer-fill{height:100%;background:var(--gold);width:0%;transition:width 0.1s linear}
+
+/* QUESTS */
+#quest-box{padding:10px}
+.q-item{font-size:10px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.q-name{color:#a5b4fc;font-weight:600}
+.q-desc{color:#64748b;font-size:9px;margin-top:1px}
+.q-bar{height:3px;background:rgba(255,255,255,0.08);border-radius:2px;margin-top:3px;overflow:hidden}
+.q-fill{height:100%;background:var(--green);border-radius:2px;transition:width 0.4s}
+.q-done{text-decoration:line-through;opacity:0.4}
+
+/* LOG */
+#log-box{padding:10px;max-height:230px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.1) transparent}
+.log-entry{font-size:9px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.04);line-height:1.4}
+
+/* ACHIEVEMENTS */
+#ach-box{padding:10px}
+.ach-row{display:flex;align-items:center;gap:6px;font-size:9px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.ach-icon{font-size:14px;width:18px;text-align:center}
+.ach-info .ach-n{color:#e2e8f0;font-weight:600}
+.ach-info .ach-d{color:#64748b;font-size:8px}
+.ach-locked{opacity:0.35}
+
+/* WAVE / KILL COUNTER */
+#wave-box{padding:8px 12px;display:flex;gap:12px;justify-content:space-around}
+.stat-big{text-align:center}
+.stat-big .val{font-family:'Cinzel',serif;font-size:22px;font-weight:900;color:var(--gold)}
+.stat-big .lbl{font-size:9px;color:#64748b;letter-spacing:1px}
+
+/* POPUPS */
+#level-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);z-index:200;text-align:center;pointer-events:none;transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1)}
+#level-popup.show{transform:translate(-50%,-50%) scale(1)}
+#level-popup .lp-title{font-family:'Cinzel',serif;font-size:52px;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#level-popup .lp-sub{color:#a5b4fc;font-size:16px;margin-top:6px}
+
+#ach-popup{position:fixed;bottom:90px;right:10px;transform:translateX(110%);background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:14px 18px;z-index:200;transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);min-width:200px;pointer-events:none}
+#ach-popup.show{transform:translateX(0)}
+#ach-popup .ap-label{font-size:9px;color:var(--gold);letter-spacing:2px;font-weight:700}
+#ach-popup .ap-name{font-size:15px;font-weight:700;margin-top:3px}
+#ach-popup .ap-icon{font-size:28px;margin-right:10px;float:left}
+
+#wave-banner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Cinzel',serif;font-size:42px;font-weight:900;z-index:190;pointer-events:none;opacity:0;transition:opacity 0.3s;text-align:center;text-shadow:0 0 40px currentColor}
+
+/* INTRO SCREEN */
+#intro{position:fixed;inset:0;z-index:500;background:radial-gradient(ellipse at center,#0f0a2a 0%,#050510 100%);display:flex;align-items:center;justify-content:center}
+.intro-inner{text-align:center;max-width:540px;padding:20px}
+.game-title{font-family:'Cinzel',serif;font-size:52px;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--orange),var(--red));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1}
+.game-sub{color:#64748b;font-size:13px;margin-top:6px;margin-bottom:24px;letter-spacing:2px}
+#name-in{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:12px 18px;color:#fff;font-family:'Exo 2',sans-serif;font-size:16px;width:280px;outline:none;text-align:center;transition:border-color 0.2s}
+#name-in:focus{border-color:var(--gold)}
+.class-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 0}
+.cc{border:1.5px solid rgba(255,255,255,0.1);border-radius:10px;padding:14px 8px;cursor:pointer;transition:all 0.2s;background:rgba(255,255,255,0.03);text-align:center}
+.cc:hover{transform:translateY(-4px);border-color:rgba(255,255,255,0.35)}
+.cc.sel{border-color:var(--gold);background:rgba(251,191,36,0.08)}
+.cc-icon{font-size:32px;margin-bottom:6px}
+.cc-name{font-family:'Cinzel',serif;font-size:13px;font-weight:700}
+.cc-stats{font-size:9px;color:#64748b;margin-top:4px;line-height:1.6}
+.start-btn{background:linear-gradient(135deg,#7c3aed,#4f46e5);border:none;border-radius:10px;padding:14px 42px;color:#fff;font-family:'Cinzel',serif;font-size:16px;font-weight:700;cursor:pointer;margin-top:20px;transition:all 0.2s;letter-spacing:1px}
+.start-btn:hover{transform:scale(1.04);box-shadow:0 8px 32px rgba(124,58,237,0.5)}
+
+/* GAME OVER */
+#gameover{position:fixed;inset:0;background:rgba(0,0,0,0.93);z-index:600;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#gameover .go-t{font-family:'Cinzel',serif;font-size:60px;font-weight:900;color:var(--red);text-shadow:0 0 40px var(--red)}
+#gameover .go-s{font-size:18px;color:#94a3b8;max-width:400px;text-align:center;line-height:1.6}
+.go-grid{display:grid;grid-template-columns:repeat(4,auto);gap:10px 24px;margin:10px 0}
+.go-stat{text-align:center}
+.go-stat .v{font-family:'Cinzel',serif;font-size:26px;font-weight:700;color:var(--gold)}
+.go-stat .l{font-size:10px;color:#64748b;letter-spacing:1px}
+.restart-btn{background:var(--red);border:none;border-radius:10px;padding:14px 44px;color:#fff;font-family:'Cinzel',serif;font-size:16px;font-weight:700;cursor:pointer;transition:all 0.2s;letter-spacing:1px}
+.restart-btn:hover{transform:scale(1.04);box-shadow:0 8px 32px rgba(239,68,68,0.5)}
+
+/* TOOLTIP */
+#tooltip{position:fixed;background:var(--panel);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:8px 12px;font-size:11px;z-index:400;pointer-events:none;display:none;max-width:150px;line-height:1.5}
+
+/* WAVE PROGRESS BAR */
+#wave-progress{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);width:420px;z-index:30;pointer-events:none}
+#wave-progress-inner{background:var(--panel);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 14px}
+#wp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#wp-title{font-family:'Cinzel',serif;font-size:11px;font-weight:700;color:var(--gold);letter-spacing:1px}
+#wp-count{font-size:11px;color:#94a3b8}
+#wp-bar-bg{height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;margin-bottom:7px}
+#wp-bar-fill{height:100%;border-radius:4px;transition:width 0.4s ease;background:linear-gradient(90deg,#4ade80,#22d3ee)}
+#wp-dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.wp-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.2);transition:all 0.3s;font-size:8px;display:flex;align-items:center;justify-content:center}
+.wp-dot.alive{background:rgba(239,68,68,0.4);border-color:#ef4444}
+.wp-dot.boss-dot{background:rgba(251,191,36,0.4);border-color:#fbbf24;width:22px;height:22px;font-size:10px}
+.wp-dot.dead{background:rgba(74,222,128,0.15);border-color:rgba(74,222,128,0.3)}
+#wp-countdown{text-align:center;font-family:'Cinzel',serif;font-size:13px;color:#06b6d4;margin-top:4px;min-height:18px}
+
+/* WAVE CLEAR OVERLAY */
+#wave-clear{position:fixed;inset:0;z-index:250;display:none;align-items:center;justify-content:center;pointer-events:none}
+#wave-clear-card{background:rgba(7,7,26,0.96);border:2px solid var(--gold);border-radius:16px;padding:28px 40px;text-align:center;transform:scale(0);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);min-width:300px}
+#wave-clear-card.show{transform:scale(1)}
+#wc-title{font-family:'Cinzel',serif;font-size:32px;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#wc-wave{font-size:14px;color:#94a3b8;margin-top:4px}
+#wc-rewards{display:flex;gap:16px;justify-content:center;margin:16px 0 10px}
+.wc-rew{text-align:center}
+.wc-rew .wr-val{font-family:'Cinzel',serif;font-size:22px;font-weight:700;color:var(--gold)}
+.wc-rew .wr-lbl{font-size:10px;color:#64748b;letter-spacing:1px}
+#wc-next{font-size:12px;color:#06b6d4;margin-top:8px}
+</style>
+</head>
+<body>
+
+<canvas id="gc"></canvas>
+
+<div id="ui">
+  <!-- TOP BAR -->
+  <div id="topbar" class="panel">
+    <div class="hero-info">
+      <div class="h-name" id="h-name">Hero</div>
+      <div class="h-class" id="h-class">Warrior</div>
+    </div>
+    <div class="bars">
+      <div class="bar-row"><span class="bar-label">❤️</span><div class="bar-bg"><div class="bar-fill" id="hp-bar" style="width:100%"></div></div><span class="bar-val" id="hp-v">160/160</span></div>
+      <div class="bar-row"><span class="bar-label">💙</span><div class="bar-bg"><div class="bar-fill" id="mp-bar" style="width:100%"></div></div><span class="bar-val" id="mp-v">60/60</span></div>
+      <div class="bar-row"><span class="bar-label">⭐</span><div class="bar-bg"><div class="bar-fill" id="xp-bar" style="width:0%"></div></div><span class="bar-val" id="xp-v">0/70</span></div>
+    </div>
+    <div class="chips">
+      <div class="chip">Lv <span id="lv-v">1</span></div>
+      <div class="chip">💰 <span id="gold-v">30</span></div>
+      <div class="chip">🧪 <span id="pot-v">3</span></div>
+    </div>
+  </div>
+
+  <!-- LEFT PANEL -->
+  <div id="left-panel">
+    <div class="panel" id="combo-box">
+      <div class="panel-title">COMBO</div>
+      <div id="combo-num">x0</div>
+      <div id="combo-label">HIT STREAK</div>
+      <div id="combo-timer-bar"><div id="combo-timer-fill"></div></div>
+    </div>
+    <div class="panel" id="wave-box">
+      <div class="stat-big"><div class="val" id="wave-v">1</div><div class="lbl">WAVE</div></div>
+      <div class="stat-big"><div class="val" id="kills-v">0</div><div class="lbl">KILLS</div></div>
+      <div class="stat-big"><div class="val" id="dmg-v">0</div><div class="lbl">DAMAGE</div></div>
+    </div>
+    <div class="panel" id="quest-box">
+      <div class="panel-title">📋 QUESTS</div>
+      <div id="quest-list"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="right-panel">
+    <div class="panel" id="log-box">
+      <div class="panel-title">⚔️ BATTLE LOG</div>
+      <div id="log-entries"></div>
+    </div>
+    <div class="panel" id="ach-box">
+      <div class="panel-title">🏆 ACHIEVEMENTS</div>
+      <div id="ach-list"></div>
+    </div>
+  </div>
+
+  <!-- SKILL BAR -->
+  <div id="skillbar">
+    <div class="sk" id="sk0" onclick="useSkill(0)"><span class="sk-key">Q</span><span class="sk-icon" id="si0">⚔️</span><span class="sk-name" id="sn0">Attack</span></div>
+    <div class="sk" id="sk1" onclick="useSkill(1)"><span class="sk-key">W</span><span class="sk-icon" id="si1">⚡</span><span class="sk-name" id="sn1">Special</span></div>
+    <div class="sk" id="sk2" onclick="useSkill(2)"><span class="sk-key">E</span><span class="sk-icon" id="si2">💥</span><span class="sk-name" id="sn2">Blast</span></div>
+    <div class="sk" id="sk3" onclick="useSkill(3)"><span class="sk-key">R</span><span class="sk-icon">🧪</span><span class="sk-name">Potion</span></div>
+    <div class="sk" id="sk4" onclick="useSkill(4)"><span class="sk-key">F</span><span class="sk-icon" id="si4">🛡️</span><span class="sk-name" id="sn4">Shield</span></div>
+  </div>
+
+  <!-- WAVE PROGRESS BAR -->
+  <div id="wave-progress">
+    <div id="wave-progress-inner">
+      <div id="wp-header">
+        <div id="wp-title">WAVE 1 PROGRESS</div>
+        <div id="wp-count">0 / 0 cleared</div>
+      </div>
+      <div id="wp-bar-bg"><div id="wp-bar-fill" style="width:0%"></div></div>
+      <div id="wp-dots"></div>
+      <div id="wp-countdown"></div>
+    </div>
+  </div>
+
+  <!-- WAVE CLEAR OVERLAY -->
+  <div id="wave-clear">
+    <div id="wave-clear-card">
+      <div id="wc-title">WAVE CLEARED!</div>
+      <div id="wc-wave">Wave 1 complete</div>
+      <div id="wc-rewards">
+        <div class="wc-rew"><div class="wr-val" id="wc-xp">+0</div><div class="wr-lbl">XP BONUS</div></div>
+        <div class="wc-rew"><div class="wr-val" id="wc-gold">+0</div><div class="wr-lbl">GOLD BONUS</div></div>
+        <div class="wc-rew"><div class="wr-val" id="wc-hp">+0</div><div class="wr-lbl">HP REGEN</div></div>
+      </div>
+      <div id="wc-next">Next wave in <span id="wc-timer">5</span>s…</div>
+    </div>
+  </div>
+
+  <!-- POPUPS -->
+  <div id="level-popup"><div class="lp-title">LEVEL UP!</div><div class="lp-sub" id="lp-sub"></div></div>
+  <div id="ach-popup"><span class="ap-icon" id="ap-icon">🏆</span><div class="ap-label">ACHIEVEMENT UNLOCKED</div><div class="ap-name" id="ap-name">-</div></div>
+  <div id="wave-banner"></div>
+</div>
+
+<div id="tooltip"></div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-inner">
+    <div class="game-title">HERO'S QUEST</div>
+    <div class="game-sub">⚔️ CHOOSE YOUR DESTINY ⚔️</div>
+    <input type="text" id="name-in" placeholder="Enter hero name..." maxlength="16"/>
+    <div class="class-grid" id="class-grid"></div>
+    <button class="start-btn" onclick="startGame()">Begin Adventure ✨</button>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameover">
+  <div class="go-t">☠️ FALLEN</div>
+  <div class="go-grid" id="go-grid"></div>
+  <div class="go-s" id="go-s"></div>
+  <button class="restart-btn" onclick="location.reload()">Rise Again ⚔️</button>
+</div>
+
+<script>
+const canvas = document.getElementById('gc');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// ============ CLASS DEFINITIONS ============
+const CLASSES = [
+  {name:'Warrior',icon:'⚔️',color:'#3b82f6',hp:160,mp:60,atk:1.5,spd:3.8,
+   skills:['Slash','Whirlwind','War Cry','Shield Bash'],sicons:['⚔️','🌀','😤','🛡️'],mpCosts:[0,20,35,25],cds:[0,2800,5500,6000],
+   stat:'ATK: ●●●●○  DEF: ●●●●○\nSPD: ●●●○○  MP: ●●○○○'},
+  {name:'Mage',icon:'🧙',color:'#8b5cf6',hp:100,mp:130,atk:2.0,spd:3.0,
+   skills:['Bolt','Fireball','Blizzard','Barrier'],sicons:['⚡','🔥','❄️','🛡️'],mpCosts:[5,22,40,20],cds:[300,3000,6000,7000],
+   stat:'ATK: ●●●●●  DEF: ●●○○○\nSPD: ●●●○○  MP: ●●●●●'},
+  {name:'Archer',icon:'🏹',color:'#22d3ee',hp:120,mp:80,atk:1.35,spd:5.0,
+   skills:['Arrow','Volley','Trap','Dodge'],sicons:['🏹','🎯','🪤','💨'],mpCosts:[0,15,30,20],cds:[0,2500,5000,5500],
+   stat:'ATK: ●●●○○  DEF: ●●●○○\nSPD: ●●●●●  MP: ●●●○○'},
+  {name:'Rogue',icon:'🗡️',color:'#f59e0b',hp:115,mp:70,atk:1.7,spd:5.5,
+   skills:['Stab','Crit Hit','Poison','Shadow Step'],sicons:['🗡️','💢','☠️','👥'],mpCosts:[0,15,25,30],cds:[0,2200,4500,6500],
+   stat:'ATK: ●●●●○  DEF: ●●○○○\nSPD: ●●●●●  MP: ●●●○○'},
+  {name:'Paladin',icon:'⚜️',color:'#10b981',hp:145,mp:95,atk:1.25,spd:3.2,
+   skills:['Holy Strike','Bless','Smite','Aura'],sicons:['✨','🙏','⚡','💫'],mpCosts:[0,25,30,35],cds:[0,3500,5000,8000],
+   stat:'ATK: ●●●○○  DEF: ●●●●●\nSPD: ●●●○○  MP: ●●●●○'},
+  {name:'Berserker',icon:'💀',color:'#ef4444',hp:135,mp:40,atk:2.3,spd:4.2,
+   skills:['Rampage','Frenzy','Blood Rage','Berserk'],sicons:['💀','🔥','🩸','😡'],mpCosts:[0,10,20,5],cds:[0,2000,4000,3500],
+   stat:'ATK: ●●●●●  DEF: ●●○○○\nSPD: ●●●●○  MP: ●○○○○'},
+];
+
+const MONSTERS = [
+  {name:'Goblin',color:'#4ade80',dark:'#14532d',hp:65,dmg:8,xp:28,gold:8,size:48,spd:1.6,boss:false},
+  {name:'Orc',color:'#f87171',dark:'#7f1d1d',hp:120,dmg:15,xp:55,gold:20,size:62,spd:1.2,boss:false},
+  {name:'Troll',color:'#a855f7',dark:'#4c1d95',hp:190,dmg:22,xp:80,gold:32,size:76,spd:0.85,boss:false},
+  {name:'Skeleton',color:'#e2e8f0',dark:'#334155',hp:88,dmg:12,xp:42,gold:15,size:52,spd:1.9,boss:false},
+  {name:'Werewolf',color:'#92400e',dark:'#451a03',hp:145,dmg:18,xp:65,gold:28,size:68,spd:2.2,boss:false},
+  {name:'Dragon',color:'#ef4444',dark:'#450a0a',hp:500,dmg:38,xp:220,gold:130,size:100,spd:0.65,boss:true},
+  {name:'Demon Lord',color:'#dc2626',dark:'#3b0764',hp:420,dmg:32,xp:190,gold:110,size:92,spd:0.75,boss:true},
+  {name:'Lich King',color:'#7c3aed',dark:'#1e1b4b',hp:460,dmg:35,xp:205,gold:120,size:96,spd:0.7,boss:true},
+];
+
+const ACHIEVEMENTS = [
+  {id:'first_blood',name:'First Blood',icon:'🩸',desc:'Kill your first enemy',done:false},
+  {id:'combo5',name:'Combo Fighter',icon:'💥',desc:'Reach x5 combo',done:false},
+  {id:'combo10',name:'Untouchable',icon:'🌟',desc:'Reach x10 combo',done:false},
+  {id:'combo20',name:'God of War',icon:'👑',desc:'Reach x20 combo',done:false},
+  {id:'kill10',name:'Slayer',icon:'⚔️',desc:'Kill 10 enemies',done:false},
+  {id:'kill25',name:'Warrior',icon:'🗡️',desc:'Kill 25 enemies',done:false},
+  {id:'kill50',name:'Legend',icon:'💎',desc:'Kill 50 enemies',done:false},
+  {id:'level5',name:'Seasoned',icon:'⭐',desc:'Reach level 5',done:false},
+  {id:'level10',name:'Veteran',icon:'🎖️',desc:'Reach level 10',done:false},
+  {id:'wave5',name:'Wave Rider',icon:'🌊',desc:'Survive wave 5',done:false},
+  {id:'wave10',name:'Champion',icon:'🏆',desc:'Survive wave 10',done:false},
+  {id:'boss_kill',name:'Dragon Slayer',icon:'🐉',desc:'Defeat any boss',done:false},
+  {id:'dmg1000',name:'Destroyer',icon:'💣',desc:'Deal 1000 total damage',done:false},
+  {id:'dmg5000',name:'Apocalypse',icon:'☄️',desc:'Deal 5000 total damage',done:false},
+  {id:'perfect',name:'Untouched',icon:'💫',desc:'Clear a wave without damage',done:false},
+];
+
+let QUESTS = [
+  {name:'First Steps',type:'kill',target:3,prog:0,done:false,rXp:50,rGold:20},
+  {name:'Slaughter',type:'kill',target:10,prog:0,done:false,rXp:150,rGold:50},
+  {name:'Survivor I',type:'wave',target:3,prog:0,done:false,rXp:100,rGold:40},
+  {name:'Survivor II',type:'wave',target:7,prog:0,done:false,rXp:200,rGold:80},
+  {name:'Boss Hunter',type:'boss',target:1,prog:0,done:false,rXp:300,rGold:150},
+  {name:'Damage Dealer',type:'dmg',target:1000,prog:0,done:false,rXp:120,rGold:60},
+];
+
+// ============ GAME STATE ============
+let G={};
+let running=false;
+let keys={};
+let particles=[];
+let floatTexts=[];
+let cooldowns=[0,0,0,0,0];
+let comboCount=0, comboMax=3000, comboLeft=0;
+let shieldActive=false, shieldTimer=0;
+let waveNum=1;
+let totalDmg=0, killTotal=0;
+let lastT=0;
+let atkAnim=0;
+let bgStars=[];
+let waveDmgTaken=0;
+let selectedClass=0;
+
+// Generate stars
+for(let i=0;i<80;i++) bgStars.push({x:Math.random()*2000,y:Math.random()*canvas.height,r:Math.random()*1.5+0.2,s:Math.random()*0.4+0.1});
+
+// ============ INTRO / CLASS SELECTION ============
+const cgrid=document.getElementById('class-grid');
+CLASSES.forEach((c,i)=>{
+  const d=document.createElement('div');
+  d.className='cc'+(i===0?' sel':'');
+  d.innerHTML=`<div class="cc-icon">${c.icon}</div><div class="cc-name">${c.name}</div><div class="cc-stats">${c.stat}</div>`;
+  d.onclick=()=>{document.querySelectorAll('.cc').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');selectedClass=i;};
+  cgrid.appendChild(d);
+});
+
+function startGame(){
+  const nm=document.getElementById('name-in').value.trim()||'Hero';
+  const cls=CLASSES[selectedClass];
+  G={
+    name:nm, cls, hp:cls.hp, maxHp:cls.hp, mp:cls.mp, maxMp:cls.mp,
+    xp:0, xpNext:70, gold:30, potions:3, level:1,
+    x:canvas.width*0.28, y:canvas.height*0.52,
+    facing:1, enemies:[], kills:0,
+  };
+  cooldowns=[0,0,0,0,0];
+  for(let i=0;i<4;i++){
+    const si=document.getElementById('si'+i);
+    const sn=document.getElementById('sn'+i);
+    if(si) si.textContent=cls.sicons[i];
+    if(sn) sn.textContent=cls.skills[i];
+  }
+  document.getElementById('intro').style.display='none';
+  running=true;
+  spawnWave(1);
+  refreshUI();
+  renderAchievements();
+  renderQuests();
+  addLog('Welcome, '+nm+' the '+cls.name+'!','#67e8f9');
+  addLog('WASD=Move  Q=Attack  W=Special  E=Blast  R=Potion  F=Shield','#94a3b8');
+  requestAnimationFrame(tick);
+}
+
+// ============ WAVE SYSTEM ============
+let waveEnemyList=[]; // tracks all enemies in the wave (alive+dead) for dots
+let waveClearCountdown=0;
+let waveClearActive=false;
+
+function spawnWave(w){
+  waveNum=w; waveDmgTaken=0; waveClearActive=false;
+  document.getElementById('wave-v').textContent=w;
+  const boss=w%5===0;
+  const count=Math.min(2+w,10);
+  showBanner(boss?'⚠️ BOSS WAVE '+w+'!':'Wave '+w, boss?'#ef4444':'#fbbf24');
+  addLog('--- Wave '+w+(boss?' [BOSS WAVE]':'')+' ---','#fbbf24');
+
+  // Build enemy list for wave progress dots
+  waveEnemyList=[];
+  for(let i=0;i<count;i++){
+    const pool=boss&&i===0?MONSTERS.filter(m=>m.boss):MONSTERS.filter(m=>!m.boss);
+    const base=pool[Math.floor(Math.random()*pool.length)];
+    const scale=1+(w-1)*0.18;
+    const entry={
+      isBoss:base.boss, name:base.name, alive:true,
+      enemy:null // will link to actual enemy object on spawn
+    };
+    waveEnemyList.push(entry);
+    setTimeout((idx,b,s)=>{
+      const e={...JSON.parse(JSON.stringify(b)),
+        hp:Math.floor(b.hp*s), maxHp:Math.floor(b.hp*s),
+        dmg:Math.floor(b.dmg*(1+(w-1)*0.1)),
+        x:canvas.width*(0.6+Math.random()*0.3),
+        y:canvas.height*(0.25+Math.random()*0.45),
+        shake:0,flash:0,atkTimer:1000+Math.random()*1200,
+        id:Math.random()
+      };
+      G.enemies.push(e);
+      waveEnemyList[idx].enemy=e;
+      renderWaveProgress();
+    },i*500,i,base,scale);
+  }
+  renderWaveProgress();
+  checkQuestProg('wave',w);
+}
+
+function renderWaveProgress(){
+  const total=waveEnemyList.length;
+  const dead=waveEnemyList.filter(e=>!e.alive).length;
+  const pct=total>0?dead/total*100:0;
+  document.getElementById('wp-title').textContent='WAVE '+waveNum+' PROGRESS';
+  document.getElementById('wp-count').textContent=dead+' / '+total+' cleared';
+  document.getElementById('wp-bar-fill').style.width=pct.toFixed(1)+'%';
+  // Color bar by progress
+  const barEl=document.getElementById('wp-bar-fill');
+  if(pct>=100) barEl.style.background='linear-gradient(90deg,#4ade80,#22d3ee)';
+  else if(pct>=50) barEl.style.background='linear-gradient(90deg,#fbbf24,#4ade80)';
+  else barEl.style.background='linear-gradient(90deg,#ef4444,#fbbf24)';
+  // Dots
+  const dots=document.getElementById('wp-dots');
+  dots.innerHTML=waveEnemyList.map(e=>{
+    const cls=e.alive?(e.isBoss?'wp-dot boss-dot alive':'wp-dot alive'):'wp-dot dead';
+    const icon=!e.alive?'✓':(e.isBoss?'👑':'');
+    return `<div class="${cls}" title="${e.name}">${icon}</div>`;
+  }).join('');
+}
+
+function showWaveClear(w){
+  waveClearActive=true;
+  const isBossWave=w%5===0;
+  const bonusXp=30+w*15+(isBossWave?80:0);
+  const bonusGold=15+w*8+(isBossWave?50:0);
+  const bonusHp=Math.floor(G.maxHp*0.12);
+  G.xp+=bonusXp; G.gold+=bonusGold;
+  G.hp=Math.min(G.maxHp,G.hp+bonusHp);
+  if(isBossWave) G.potions++;
+  refreshUI();
+
+  document.getElementById('wc-wave').textContent='Wave '+w+' complete'+(isBossWave?' 🐉 BOSS DEFEATED!':'');
+  document.getElementById('wc-xp').textContent='+'+bonusXp;
+  document.getElementById('wc-gold').textContent='+'+bonusGold;
+  document.getElementById('wc-hp').textContent='+'+bonusHp;
+
+  const clearEl=document.getElementById('wave-clear');
+  const card=document.getElementById('wave-clear-card');
+  clearEl.style.display='flex';
+  clearEl.style.pointerEvents='all';
+  setTimeout(()=>card.classList.add('show'),50);
+  addLog('🎉 Wave '+w+' cleared! Bonus: +'+bonusXp+'XP +'+bonusGold+'G +'+bonusHp+'HP','#4ade80');
+
+  // Countdown
+  let secs=5;
+  document.getElementById('wc-timer').textContent=secs;
+  const interval=setInterval(()=>{
+    secs--;
+    document.getElementById('wc-timer').textContent=secs;
+    document.getElementById('wp-countdown').textContent='Next wave in '+secs+'s';
+    if(secs<=0){
+      clearInterval(interval);
+      card.classList.remove('show');
+      setTimeout(()=>{
+        clearEl.style.display='none';
+        clearEl.style.pointerEvents='none';
+        document.getElementById('wp-countdown').textContent='';
+        spawnWave(w+1);
+      },400);
+    }
+  },1000);
+}
+
+function showBanner(txt,color){
+  const el=document.getElementById('wave-banner');
+  el.textContent=txt; el.style.color=color; el.style.opacity='1';
+  setTimeout(()=>el.style.opacity='0',2800);
+}
+
+// ============ SKILL SYSTEM ============
+function useSkill(idx){
+  if(!running) return;
+  if(cooldowns[idx]>0) return;
+  const cls=G.cls;
+  if(idx===3){usePotion();return;}
+  if(idx===4){activateShield();return;}
+  const mpCost=cls.mpCosts[idx]||0;
+  if(G.mp<mpCost){addLog('Not enough MP!','#f87171');return;}
+  G.mp=Math.max(0,G.mp-mpCost);
+
+  if(idx===0) doBasicAttack();
+  else if(idx===1) doSpecialAttack();
+  else if(idx===2) doBlastAttack();
+
+  cooldowns[idx]=cls.cds[idx]||0;
+  refreshUI();
+}
+
+function doBasicAttack(){
+  const target=getNearestEnemy();
+  if(!target) return;
+  const base=22;
+  const crit=Math.random()>0.78;
+  let dmg=Math.floor(base*G.cls.atk*(1+(G.level-1)*0.07));
+  if(crit) dmg=Math.floor(dmg*1.9);
+  dmg=Math.floor(dmg*(1+comboCount*0.04));
+  hitEnemy(target,dmg,crit);
+  G.facing=target.x>G.x?1:-1;
+  atkAnim=14;
+  if(G.cls.name==='Mage'||G.cls.name==='Archer') spawnProjectile(G.x,G.y,target.x,target.y);
+}
+
+function doSpecialAttack(){
+  const target=getNearestEnemy();
+  if(!target) return;
+  let dmg=Math.floor(52*G.cls.atk*(1+(G.level-1)*0.07));
+  const crit=Math.random()>0.6;
+  if(crit) dmg=Math.floor(dmg*1.8);
+  dmg=Math.floor(dmg*(1+comboCount*0.04));
+  hitEnemy(target,dmg,crit);
+  spawnBlast(target.x,target.y,G.cls.color);
+  G.facing=target.x>G.x?1:-1;
+  atkAnim=18;
+}
+
+function doBlastAttack(){
+  const range=260;
+  let hit=0;
+  G.enemies.forEach(e=>{
+    if(e.hp<=0) return;
+    const dx=e.x-G.x,dy=e.y-G.y;
+    if(Math.sqrt(dx*dx+dy*dy)<range){
+      let dmg=Math.floor(28*G.cls.atk*(1+(G.level-1)*0.07));
+      hitEnemy(e,dmg,false);
+      hit++;
+    }
+  });
+  spawnBlast(G.x,G.y,'#a855f7');
+  addLog(`Blast hit ${hit} enemies!`,'#a855f7');
+}
+
+function hitEnemy(e,dmg,crit){
+  e.hp-=dmg; e.shake=14; e.flash=10;
+  totalDmg+=dmg;
+  comboCount++;
+  comboLeft=comboMax;
+  addFT(e.x,e.y-80,crit?'💥'+dmg:'-'+dmg,crit?'#fbbf24':'#f87171',crit?28:20);
+  if(crit) addLog('💥 CRIT! '+dmg+' to '+e.name+'!','#fbbf24');
+  else addLog('Hit '+e.name+' for '+dmg,'#4ade80');
+  document.getElementById('dmg-v').textContent=totalDmg;
+  checkComboAch();
+  checkAch('dmg1000',totalDmg>=1000);
+  checkAch('dmg5000',totalDmg>=5000);
+  checkQuestProg('dmg',totalDmg);
+  if(e.hp<=0) killEnemy(e);
+  refreshUI();
+}
+
+function killEnemy(e){
+  G.kills++; killTotal++;
+  G.xp+=e.xp; G.gold+=e.gold;
+  spawnDeathParticles(e.x,e.y,e.color);
+  addFT(e.x,e.y-55,'+'+e.xp+'XP','#a855f7',14);
+  addFT(e.x+25,e.y-70,'+'+e.gold+'💰','#fbbf24',13);
+  addLog('Defeated '+e.name+'! +'+e.xp+'XP +'+e.gold+'G','#fbbf24');
+  document.getElementById('kills-v').textContent=G.kills;
+
+  if(e.boss) checkAch('boss_kill',true);
+  checkAch('first_blood',G.kills>=1);
+  checkAch('kill10',G.kills>=10);
+  checkAch('kill25',G.kills>=25);
+  checkAch('kill50',G.kills>=50);
+  checkQuestProg('kill',G.kills);
+  if(e.boss) checkQuestProg('boss',1);
+
+  // Level up
+  while(G.xp>=G.xpNext){
+    G.xp-=G.xpNext; G.level++;
+    G.maxHp+=28; G.hp=Math.min(G.maxHp,G.hp+45);
+    G.maxMp+=10; G.mp=Math.min(G.maxMp,G.mp+15);
+    G.xpNext=Math.floor(G.xpNext*1.45);
+    showLevelUp();
+    checkAch('level5',G.level>=5);
+    checkAch('level10',G.level>=10);
+    addLog('🎉 LEVEL UP! Level '+G.level,'#eab308');
+  }
+
+  // Sync wave progress dots
+  const wEntry=waveEnemyList.find(w=>w.enemy&&w.enemy.id===e.id);
+  if(wEntry) wEntry.alive=false;
+  renderWaveProgress();
+
+  if(G.enemies.filter(e2=>e2.hp>0).length===0 && !waveClearActive){
+    if(waveDmgTaken===0) checkAch('perfect',true);
+    showWaveClear(waveNum);
+  }
+}
+
+function showLevelUp(){
+  const p=document.getElementById('level-popup');
+  document.getElementById('lp-sub').textContent='Level '+G.level+' • HP+28 • MP+10 • ATK+8%';
+  p.classList.add('show');
+  setTimeout(()=>p.classList.remove('show'),2200);
+}
+
+function usePotion(){
+  if(G.potions<=0){addLog('No potions left!','#f87171');return;}
+  if(G.hp>=G.maxHp){addLog('HP already full','#94a3b8');return;}
+  G.potions--;
+  const h=Math.floor(G.maxHp*0.42);
+  G.hp=Math.min(G.maxHp,G.hp+h);
+  addFT(G.x,G.y-65,'+'+h+'HP','#4ade80',22);
+  addLog('🧪 Healed '+h+' HP!','#4ade80');
+  refreshUI();
+}
+
+function activateShield(){
+  if(G.mp<25){addLog('Not enough MP!','#f87171');return;}
+  G.mp-=25; shieldActive=true; shieldTimer=3500;
+  addFT(G.x,G.y-70,'🛡️ SHIELD!','#06b6d4',18);
+  addLog('Shield active for 3.5s!','#06b6d4');
+  cooldowns[4]=6000;
+  refreshUI();
+}
+
+function getNearestEnemy(){
+  const alive=G.enemies.filter(e=>e.hp>0);
+  if(!alive.length) return null;
+  return alive.reduce((a,b)=>dist(G.x,G.y,a.x,a.y)<dist(G.x,G.y,b.x,b.y)?a:b);
+}
+
+function dist(x1,y1,x2,y2){return Math.sqrt((x2-x1)**2+(y2-y1)**2)}
+
+// ============ AI ============
+function updateEnemies(dt){
+  G.enemies.forEach(e=>{
+    if(e.hp<=0) return;
+    const dx=G.x-e.x, dy=G.y-e.y;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    const spd=e.spd*(1+(waveNum-1)*0.05);
+
+    if(d>85){
+      e.x+=dx/d*spd; e.y+=dy/d*spd;
+    } else {
+      e.atkTimer-=dt;
+      if(e.atkTimer<=0){
+        e.atkTimer=900+Math.random()*900;
+        if(!shieldActive){
+          const taken=e.dmg;
+          G.hp-=taken;
+          waveDmgTaken+=taken;
+          addFT(G.x,G.y-50,'-'+taken,'#f97316',18);
+          if(G.hp<=0){G.hp=0;refreshUI();triggerGameOver();return;}
+          refreshUI();
+        } else {
+          addFT(G.x,G.y-50,'BLOCKED!','#06b6d4',16);
+        }
+      }
+    }
+    e.x=Math.max(50,Math.min(canvas.width-50,e.x));
+    e.y=Math.max(70,Math.min(canvas.height-70,e.y));
+    if(e.shake>0) e.shake*=0.78;
+    if(e.flash>0) e.flash--;
+  });
+}
+
+// ============ PARTICLES ============
+function spawnProjectile(x,y,tx,ty){
+  const a=Math.atan2(ty-y,tx-x);
+  particles.push({x,y,vx:Math.cos(a)*11,vy:Math.sin(a)*11,life:45,max:45,type:'proj',color:G.cls.color,sz:7});
+}
+
+function spawnBlast(x,y,color){
+  for(let i=0;i<28;i++){
+    const a=Math.random()*Math.PI*2,s=2+Math.random()*7;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,life:50+Math.random()*25,max:75,type:'exp',color,sz:3+Math.random()*7});
+  }
+}
+
+function spawnDeathParticles(x,y,color){
+  for(let i=0;i<18;i++){
+    const a=Math.random()*Math.PI*2,s=1+Math.random()*5;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2.5,life:35+Math.random()*30,max:65,type:'death',color,sz:3+Math.random()*5});
+  }
+}
+
+function addFT(x,y,txt,color,sz){
+  floatTexts.push({x,y,txt,color,sz,life:80,max:80,vy:-1.5});
+}
+
+// ============ ACHIEVEMENTS ============
+function checkComboAch(){
+  checkAch('combo5',comboCount>=5);
+  checkAch('combo10',comboCount>=10);
+  checkAch('combo20',comboCount>=20);
+}
+
+function checkAch(id,cond){
+  if(!cond) return;
+  const a=ACHIEVEMENTS.find(x=>x.id===id);
+  if(!a||a.done) return;
+  a.done=true;
+  showAchPopup(a);
+  addLog('🏆 Achievement: '+a.name,'#fbbf24');
+  G.xp+=25; G.gold+=15;
+  renderAchievements();
+}
+
+function showAchPopup(a){
+  const p=document.getElementById('ach-popup');
+  document.getElementById('ap-icon').textContent=a.icon;
+  document.getElementById('ap-name').textContent=a.name;
+  p.classList.add('show');
+  setTimeout(()=>p.classList.remove('show'),3200);
+}
+
+function renderAchievements(){
+  document.getElementById('ach-list').innerHTML=
+    ACHIEVEMENTS.map(a=>`<div class="ach-row${a.done?'':' ach-locked'}">
+      <div class="ach-icon">${a.icon}</div>
+      <div class="ach-info"><div class="ach-n">${a.name}</div><div class="ach-d">${a.desc}</div></div>
+    </div>`).join('');
+}
+
+// ============ QUESTS ============
+function checkQuestProg(type,val){
+  QUESTS.forEach(q=>{
+    if(q.done) return;
+    if(q.type===type){
+      if(type==='kill') q.prog=Math.min(q.target,val);
+      else if(type==='wave') q.prog=Math.min(q.target,val);
+      else if(type==='boss') q.prog=Math.min(q.target,q.prog+1);
+      else if(type==='dmg') q.prog=Math.min(q.target,val);
+      if(q.prog>=q.target){
+        q.done=true;
+        G.xp+=q.rXp; G.gold+=q.rGold;
+        addLog('✅ Quest: '+q.name+'! +'+q.rXp+'XP +'+q.rGold+'G','#4ade80');
+        addFT(G.x,G.y-100,'QUEST COMPLETE!','#4ade80',17);
+        refreshUI();
+      }
+    }
+  });
+  renderQuests();
+}
+
+function renderQuests(){
+  document.getElementById('quest-list').innerHTML=
+    QUESTS.map(q=>`<div class="q-item">
+      <div class="q-name${q.done?' q-done':''}">${q.name}</div>
+      <div class="q-bar"><div class="q-fill" style="width:${Math.min(100,q.prog/q.target*100).toFixed(1)}%"></div></div>
+      <div style="font-size:9px;color:#64748b;margin-top:1px">${q.prog}/${q.target}${q.done?' ✅':''}</div>
+    </div>`).join('');
+}
+
+// ============ UI ============
+function refreshUI(){
+  if(!G.hp&&G.hp!==0) return;
+  document.getElementById('h-name').textContent=G.name;
+  document.getElementById('h-class').textContent=G.cls.name;
+  document.getElementById('hp-v').textContent=Math.max(0,Math.floor(G.hp))+'/'+G.maxHp;
+  document.getElementById('mp-v').textContent=Math.floor(G.mp)+'/'+G.maxMp;
+  document.getElementById('xp-v').textContent=G.xp+'/'+G.xpNext;
+  document.getElementById('hp-bar').style.width=Math.max(0,G.hp/G.maxHp*100).toFixed(1)+'%';
+  document.getElementById('mp-bar').style.width=(G.mp/G.maxMp*100).toFixed(1)+'%';
+  document.getElementById('xp-bar').style.width=Math.min(100,G.xp/G.xpNext*100).toFixed(1)+'%';
+  document.getElementById('lv-v').textContent=G.level;
+  document.getElementById('gold-v').textContent=G.gold;
+  document.getElementById('pot-v').textContent=G.potions;
+}
+
+function updateCooldownUI(){
+  for(let i=0;i<5;i++){
+    const btn=document.getElementById('sk'+i);
+    if(!btn) continue;
+    let mask=btn.querySelector('.sk-cd');
+    if(cooldowns[i]>0){
+      if(!mask){mask=document.createElement('div');mask.className='sk-cd';btn.appendChild(mask);}
+      mask.textContent=Math.ceil(cooldowns[i]/1000)+'s';
+    } else {
+      if(mask) mask.remove();
+    }
+  }
+}
+
+function addLog(msg,color){
+  const el=document.getElementById('log-entries');
+  const d=document.createElement('div');
+  d.className='log-entry';d.style.color=color;
+  d.textContent='> '+msg;
+  el.appendChild(d);
+  el.scrollTop=el.scrollHeight;
+  while(el.children.length>100) el.removeChild(el.firstChild);
+}
+
+// ============ GAME OVER ============
+function triggerGameOver(){
+  running=false;
+  const go=document.getElementById('gameover');
+  go.style.display='flex';
+  document.getElementById('go-grid').innerHTML=
+    `<div class="go-stat"><div class="v">${G.level}</div><div class="l">LEVEL</div></div>
+     <div class="go-stat"><div class="v">${G.kills}</div><div class="l">KILLS</div></div>
+     <div class="go-stat"><div class="v">${waveNum}</div><div class="l">WAVE</div></div>
+     <div class="go-stat"><div class="v">${totalDmg}</div><div class="l">DAMAGE</div></div>`;
+  document.getElementById('go-s').textContent=G.name+' the '+G.cls.name+' fell in battle. '+ACHIEVEMENTS.filter(a=>a.done).length+'/'+ACHIEVEMENTS.length+' achievements earned.';
+}
+
+// ============ RENDER ============
+let scrollX=0;
+function tick(ts){
+  if(!running) return;
+  const dt=Math.min(ts-lastT,100); lastT=ts;
+  scrollX+=0.5;
+
+  // Input
+  const spd=G.cls.spd;
+  if(keys['a']||keys['arrowleft']){G.x-=spd;G.facing=-1;}
+  if(keys['d']||keys['arrowright']){G.x+=spd;G.facing=1;}
+  if(keys['w']||keys['arrowup']) G.y-=spd;
+  if(keys['s']||keys['arrowdown']) G.y+=spd;
+  G.x=Math.max(35,Math.min(canvas.width-35,G.x));
+  G.y=Math.max(80,Math.min(canvas.height-80,G.y));
+
+  // MP regen
+  G.mp=Math.min(G.maxMp,G.mp+dt*0.003);
+
+  // Cooldowns
+  cooldowns=cooldowns.map(c=>Math.max(0,c-dt));
+  if(shieldTimer>0){shieldTimer-=dt;if(shieldTimer<=0)shieldActive=false;}
+  if(comboLeft>0){comboLeft-=dt;if(comboLeft<=0)comboCount=0;}
+  if(atkAnim>0) atkAnim--;
+
+  updateEnemies(dt);
+
+  // Update particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.type!=='proj'){p.vy+=0.18;p.life--;}
+    else{p.life--;} // proj dies on timer
+    if(p.life<=0) particles.splice(i,1);
+  }
+  for(let i=floatTexts.length-1;i>=0;i--){
+    const f=floatTexts[i];
+    f.y+=f.vy; f.life--;
+    if(f.life<=0) floatTexts.splice(i,1);
+  }
+
+  // Combo UI
+  const cn=document.getElementById('combo-num');
+  cn.textContent='x'+comboCount;
+  cn.style.color=comboCount>=20?'#ef4444':comboCount>=10?'#f97316':comboCount>=5?'#fbbf24':'#475569';
+  document.getElementById('combo-timer-fill').style.width=(comboLeft/comboMax*100)+'%';
+
+  updateCooldownUI();
+  draw();
+  requestAnimationFrame(tick);
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawBG();
+  if(shieldActive){
+    const pulse=0.25+0.15*Math.sin(Date.now()/200);
+    ctx.strokeStyle=`rgba(6,182,212,${pulse+0.5})`;
+    ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(G.x,G.y,52,0,Math.PI*2);ctx.stroke();
+  }
+  G.enemies.forEach(e=>{if(e.hp>0) drawEnemy(e);});
+  drawPlayer();
+  drawParticles();
+  drawFloatTexts();
+  if(comboCount>=3){
+    ctx.save();
+    const pulse=28+Math.sin(Date.now()/400)*4;
+    ctx.font=`900 ${pulse}px 'Cinzel',serif`;
+    ctx.fillStyle=comboCount>=20?'#ef4444':comboCount>=10?'#f97316':'#fbbf24';
+    ctx.textAlign='center';
+    ctx.globalAlpha=0.9;
+    ctx.fillText(comboCount+'x COMBO!',canvas.width/2,70);
+    ctx.restore();
+  }
+}
+
+function drawBG(){
+  // Sky gradient
+  const sg=ctx.createLinearGradient(0,0,0,canvas.height);
+  sg.addColorStop(0,'#050b1a');
+  sg.addColorStop(0.55,'#0d1b3e');
+  sg.addColorStop(0.7,'#1a2a1a');
+  sg.addColorStop(1,'#0a1a0a');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Stars
+  bgStars.forEach(s=>{
+    const tw=(s.x-scrollX*s.s+2000)%canvas.width;
+    ctx.fillStyle='rgba(255,255,255,'+(0.3+s.r*0.3)+')';
+    ctx.beginPath();ctx.arc(tw,s.y,s.r,0,Math.PI*2);ctx.fill();
+  });
+
+  // Ground
+  const gg=ctx.createLinearGradient(0,canvas.height*0.68,0,canvas.height);
+  gg.addColorStop(0,'#14381a');
+  gg.addColorStop(1,'#0a1f0a');
+  ctx.fillStyle=gg;
+  ctx.fillRect(0,canvas.height*0.68,canvas.width,canvas.height*0.32);
+
+  // Ground line
+  ctx.strokeStyle='rgba(74,222,128,0.2)';
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,canvas.height*0.68);ctx.lineTo(canvas.width,canvas.height*0.68);ctx.stroke();
+
+  // Grid overlay
+  ctx.strokeStyle='rgba(255,255,255,0.025)';
+  ctx.lineWidth=1;
+  for(let x=(-scrollX*0.3)%80;x<canvas.width;x+=80){
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height*0.68);ctx.stroke();
+  }
+}
+
+function drawPlayer(){
+  const t=Date.now();
+  const sw=atkAnim>0?Math.sin(atkAnim/14*Math.PI)*0.9*G.facing:0;
+  ctx.save();
+  ctx.translate(G.x,G.y);
+  ctx.scale(G.facing,1);
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath();ctx.ellipse(0,35,22,8,0,0,Math.PI*2);ctx.fill();
+
+  // Body
+  ctx.fillStyle=G.cls.color;
+  ctx.fillRect(-20,-42,40,68);
+  // Highlight
+  ctx.fillStyle='rgba(255,255,255,0.15)';
+  ctx.fillRect(-20,-42,8,68);
+
+  // Head
+  ctx.fillStyle='#fcd34d';
+  ctx.beginPath();ctx.arc(0,-56,17,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.2)';
+  ctx.beginPath();ctx.arc(-5,-62,7,0,Math.PI);ctx.fill();
+
+  // Eyes
+  ctx.fillStyle='#1f2937';
+  ctx.beginPath();ctx.arc(-6,-57,4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(6,-57,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(-5,-58,1.5,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(7,-58,1.5,0,Math.PI*2);ctx.fill();
+
+  // Weapon
+  ctx.strokeStyle='#e2e8f0';
+  ctx.lineWidth=6;
+  ctx.lineCap='round';
+  ctx.save();
+  ctx.translate(22,-20);
+  ctx.rotate(sw);
+  ctx.beginPath();
+  if(G.cls.name==='Warrior'||G.cls.name==='Paladin'||G.cls.name==='Berserker'){
+    ctx.moveTo(0,0);ctx.lineTo(35,-40);
+    ctx.stroke();
+    // Crossguard
+    ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(15,-20);ctx.lineTo(25,-15);ctx.stroke();
+  } else if(G.cls.name==='Mage'){
+    ctx.strokeStyle='#c084fc';
+    ctx.moveTo(0,0);ctx.lineTo(28,-45);ctx.stroke();
+    ctx.fillStyle='#a855f7';
+    ctx.beginPath();ctx.arc(28,-45,6,0,Math.PI*2);ctx.fill();
+  } else if(G.cls.name==='Archer'){
+    ctx.strokeStyle='#7dd3fc';
+    ctx.moveTo(0,-10);ctx.lineTo(8,-40);
+    ctx.moveTo(8,-40);ctx.lineTo(0,-30);
+    ctx.stroke();
+  } else if(G.cls.name==='Rogue'){
+    ctx.strokeStyle='#fcd34d';ctx.lineWidth=5;
+    ctx.moveTo(0,0);ctx.lineTo(30,-30);ctx.stroke();
+    ctx.strokeStyle='#fcd34d';ctx.lineWidth=4;
+    ctx.moveTo(8,-18);ctx.lineTo(-8,-8);ctx.stroke();
+  }
+  ctx.restore();
+
+  // Level badge
+  ctx.restore();
+  ctx.fillStyle=G.cls.color;
+  ctx.beginPath();ctx.arc(G.x+20,G.y-70,10,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';ctx.textAlign='center';
+  ctx.fillText(G.level,G.x+20,G.y-67);
+
+  // HP bar
+  const bw=52,bh=5;
+  ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(G.x-bw/2,G.y-87,bw,bh);
+  ctx.fillStyle='#4ade80';ctx.fillRect(G.x-bw/2,G.y-87,bw*(G.hp/G.maxHp),bh);
+  ctx.fillStyle='#e2e8f0';ctx.font='bold 10px Exo 2,sans-serif';ctx.textAlign='center';
+  ctx.fillText(G.name,G.x,G.y-92);
+}
+
+function drawEnemy(e){
+  const sh=e.shake>0?(Math.random()-0.5)*e.shake*0.5:0;
+  const bob=Math.sin(Date.now()/450)*4;
+  const flash=e.flash>0;
+  ctx.save();
+  ctx.translate(e.x+sh,e.y+bob);
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.25)';
+  ctx.beginPath();ctx.ellipse(0,e.size*0.6,e.size*0.55,e.size*0.15,0,0,Math.PI*2);ctx.fill();
+
+  // Body
+  ctx.fillStyle=flash?'#ffffff':e.color;
+  ctx.fillRect(-e.size/2,-e.size*0.55,e.size,e.size*1.1);
+
+  // Head
+  ctx.fillStyle=flash?'#ffeeee':e.dark;
+  ctx.beginPath();ctx.arc(0,-e.size*0.72,e.size*0.48,0,Math.PI*2);ctx.fill();
+
+  // Eyes
+  const eyeColor=flash?'#ff4444':'#fef08c';
+  ctx.fillStyle=eyeColor;
+  ctx.beginPath();ctx.arc(-e.size*0.17,-e.size*0.78,e.size*0.12,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(e.size*0.17,-e.size*0.78,e.size*0.12,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#111';
+  ctx.beginPath();ctx.arc(-e.size*0.17,-e.size*0.78,e.size*0.07,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(e.size*0.17,-e.size*0.78,e.size*0.07,0,Math.PI*2);ctx.fill();
+
+  // Boss crown
+  if(e.boss){
+    ctx.strokeStyle='#fbbf24';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(0,-e.size*0.72,e.size*0.52,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#fbbf24';ctx.font='bold 10px Cinzel,serif';ctx.textAlign='center';
+    ctx.fillText('BOSS',0,-e.size-12);
+  }
+  ctx.restore();
+
+  // HP bar
+  const bw=e.size+22, bh=6;
+  ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(e.x-bw/2,e.y-e.size-26,bw,bh);
+  const hpPct=Math.max(0,e.hp/e.maxHp);
+  ctx.fillStyle=hpPct>0.6?'#4ade80':hpPct>0.3?'#fbbf24':'#ef4444';
+  ctx.fillRect(e.x-bw/2,e.y-e.size-26,bw*hpPct,bh);
+  ctx.fillStyle='#cbd5e1';ctx.font='9px sans-serif';ctx.textAlign='center';
+  ctx.fillText(e.name+' '+Math.max(0,e.hp)+'/'+e.maxHp,e.x,e.y-e.size-30);
+}
+
+function drawParticles(){
+  particles.forEach(p=>{
+    ctx.globalAlpha=p.life/p.max;
+    ctx.fillStyle=p.color;
+    const r=p.type==='proj'?p.sz:p.sz*(p.life/p.max);
+    ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0.5,r),0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+}
+
+function drawFloatTexts(){
+  floatTexts.forEach(f=>{
+    ctx.globalAlpha=Math.min(1,f.life/f.max*1.5);
+    ctx.font=`900 ${f.sz}px 'Exo 2',sans-serif`;
+    ctx.fillStyle=f.color;
+    ctx.textAlign='center';
+    ctx.fillText(f.txt,f.x,f.y);
+  });
+  ctx.globalAlpha=1;
+}
+
+// ============ INPUT ============
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  keys[k]=true;
+  if(k==='q') useSkill(0);
+  else if(k==='w'&&running) useSkill(1);
+  else if(k==='e') useSkill(2);
+  else if(k==='r') useSkill(3);
+  else if(k==='f') useSkill(4);
+  if(['w','a','s','d',' '].includes(k)) e.preventDefault();
+});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('click',()=>{if(running) useSkill(0);});
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+
+// Init
+renderAchievements();
+renderQuests();
+</script>
+</body>
+</html>
